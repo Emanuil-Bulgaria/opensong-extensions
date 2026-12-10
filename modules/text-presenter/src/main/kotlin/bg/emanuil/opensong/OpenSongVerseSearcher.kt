@@ -5,6 +5,17 @@ import java.io.File
 
 class OpenSongVerseSearcher(documents: File) {
 
+    companion object {
+        fun sanitizeTerm(term: String): String {
+            val trimmed = term.trim()
+            return if(!trimmed.isBlank() && trimmed[0].isDigit()) {
+                trimmed.substring(trimmed.indexOf(" ") + 1)
+            } else {
+                trimmed
+            }
+        }
+    }
+
     private val logger = KotlinLogging.logger {}
 
     val maps: List<Map<String, String>>
@@ -22,9 +33,10 @@ class OpenSongVerseSearcher(documents: File) {
     }
 
     operator fun invoke(term: String): String? {
-        logger.debug { "Term: $term" }
+        val sanitizedTerm = sanitizeTerm(term)
+        logger.debug { "Term: $sanitizedTerm" }
         for(map in maps) {
-            map[term.trim()]?.let {
+            map[sanitizedTerm]?.let {
                 logger.debug { "Term result: $it" }
                 return it
             }

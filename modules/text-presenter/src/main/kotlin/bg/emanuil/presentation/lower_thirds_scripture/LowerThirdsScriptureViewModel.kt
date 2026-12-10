@@ -3,6 +3,7 @@ package bg.emanuil.presentation.lower_thirds_scripture
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import bg.emanuil.opensong.OpenSongRepository
+import bg.emanuil.opensong.OpenSongVerseSearcher.Companion.sanitizeTerm
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.filterNotNull
@@ -16,7 +17,9 @@ class LowerThirdsScriptureViewModel(
 
     private val logger = KotlinLogging.logger {}
 
-    val body = repository.body
+    val body = repository
+        .body.map { it?.let { sanitizeTerm(it) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val title = body
         .filterNotNull()
         .map(repository::getVerse)

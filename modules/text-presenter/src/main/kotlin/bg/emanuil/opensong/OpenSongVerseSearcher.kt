@@ -10,7 +10,10 @@ class OpenSongVerseSearcher(documents: File) {
     val maps: List<Map<String, String>>
 
     init {
-        val f = File(documents, "OpenSong Scripture")
+        var f = File(documents, "OpenSong Scripture")
+        if(!f.exists()) {
+            f = File(documents, "Scripture")
+        }
         val bibles = f.listFiles().filter { it.isFile && it.name.endsWith(".xml") }
         logger.info { "Found the following bibles ${bibles.map { it.name }}" }
         maps = bibles

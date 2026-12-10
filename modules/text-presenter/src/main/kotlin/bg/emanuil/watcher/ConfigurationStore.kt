@@ -16,7 +16,7 @@ import java.io.File
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.seconds
 
-class ConfigurationStore(configPath: File = Path.of("config.json").toFile())
+class ConfigurationStore(configPath: File = File("${System.getProperty("user.home")}/config.json"))
     : Service {
 
     private val logger = KotlinLogging.logger {}

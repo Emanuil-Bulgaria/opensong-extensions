@@ -21,15 +21,47 @@ class OpenSongVerseSearcher(documents: File) {
     val maps: List<Map<String, String>>
 
     init {
-        var f = File(documents, "OpenSong Scripture")
-        if(!f.exists()) {
-            f = File(documents, "Scripture")
+        var bibles = mutableListOf<File>()
+        val result1 = collectBiblesFromFolder(documents, "OpenSong Scripture")
+        if(result1.isFailure) {
+            logger.warn { result1.exceptionOrNull()?.message ?: "Unknown error" }
+        } else {
+            bibles.addAll(result1.getOrThrow())
         }
-        val bibles = f.listFiles().filter { it.isFile && it.name.endsWith(".xml") }
+
+        val result2 = collectBiblesFromFolder(documents, "Scripture")
+        if(result2.isFailure) {
+            logger.warn { result2.exceptionOrNull()?.message ?: "Unknown error" }
+        } else {
+            bibles.addAll(result2.getOrThrow())
+        }
+
+        if(result1.isFailure && result2.isFailure) {
+            logger.error { "No bibles found" }
+        }
         logger.info { "Found the following bibles ${bibles.map { it.name }}" }
         maps = bibles
-            .map { OpenSongXMLParser.parseScriptureXML(it) }
+            .map {
+                try {
+                    OpenSongXMLParser.parseScriptureXML(it)
+                } catch (ex: Exception) {
+                    logger.error { "Error parsing $it: $ex" }
+                    return@map null
+                }
+            }
+            .filterNotNull()
             .map { it.toVerseMap() }
+    }
+
+    fun collectBiblesFromFolder(documents: File, folderName: String): Result<List<File>> {
+        val f = File(documents, folderName)
+        if(!f.exists()) {
+            return Result.failure(Exception("Folder $folderName not found"))
+        }
+
+        return f.listFiles()
+            .filter { it.isFile && it.name.endsWith(".xml") }
+            .let { Result.success(it) }
     }
 
     operator fun invoke(term: String): String? {
